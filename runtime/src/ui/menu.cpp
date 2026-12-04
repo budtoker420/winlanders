@@ -35,6 +35,7 @@
 
 #include "config.h"
 #include "game.h"
+#include "input.h"
 #include "launcher.h"
 #include "portal.h"
 #include "rt.h"
@@ -403,8 +404,9 @@ bool contains(const std::vector<std::string>& v, const std::string& s) {
     return std::find_if(v.begin(), v.end(), [&](const std::string& x) { return same(x, s); }) != v.end();
 }
 
-// A Skylander card in the collection. Returns true when clicked.
-bool figure_card(const portal::Figure& f, ImVec2 size, bool in_team, bool on_portal) {
+// A Skylander card in the collection (or, with `item`, a magic item / Adventure Pack: lit while it is on
+// the portal). Returns true when clicked.
+bool figure_card(const portal::Figure& f, ImVec2 size, bool in_team, bool on_portal, bool item = false) {
     ImGui::PushID(f.name.c_str());
     ImVec2 p = ImGui::GetCursorScreenPos();
     bool clicked = ImGui::InvisibleButton("##card", size);
@@ -426,14 +428,22 @@ bool figure_card(const portal::Figure& f, ImVec2 size, bool in_team, bool on_por
     float tx = p.x + S(18) + 2 * r;
     std::string name = f.name;
     float maxw = b.x - tx - S(8), fs = 16;
-    while (fs > 12 && text_size(g_bold, fs, name.c_str()).x > maxw) fs -= 1;
+    while (fs > 11 && text_size(g_bold, fs, name.c_str()).x > maxw) fs -= 0.5f;
+    if (text_size(g_bold, fs, name.c_str()).x > maxw) {  // still too long at the smallest size: shorten with "..."
+        while (name.size() > 4 && text_size(g_bold, fs, (name + "...").c_str()).x > maxw) name.pop_back();
+        while (!name.empty() && name.back() == ' ') name.pop_back();
+        name += "...";
+    }
     ImVec2 ns = text_size(g_bold, fs, name.c_str());
-    const char* sub = on_portal ? "ON THE PORTAL" : in_team ? "IN YOUR TEAM" : "";
+    const char* sub = on_portal ? "ON THE PORTAL" : in_team && !item ? "IN YOUR TEAM" : "";
     float y = p.y + (size.y - ns.y - (sub[0] ? S(15) : 0)) / 2;
     text_at(dl, g_bold, fs, ImVec2(tx, y), in_team ? pal::text : pal::text_dim, name.c_str());
     if (sub[0])
         text_at(dl, g_bold, 11.5f, ImVec2(tx, y + ns.y), on_portal ? pal::gold : in_team ? ImVec4(1, 1, 1, 0.8f) : pal::text_faint, sub);
-    if (hov)
+    if (hov && item)
+        ImGui::SetTooltip("%s  -  %s\n%s", f.name.c_str(), f.group.c_str(),
+                          on_portal ? "Click to take it off the portal." : "Click to put it on the portal, next to your Skylander.");
+    else if (hov)
         ImGui::SetTooltip("%s  -  %s\n%s\n%s", f.name.c_str(), f.element.c_str(),
                           f.saved ? "Saved progress: level, gold and upgrades are kept." : "New figure: starts at level 1.",
                           in_team ? "Click to take out of your team." : "Click to add to your team.");
@@ -491,6 +501,29 @@ void page_portal() {
             portal::set_roster(r);
             team = portal::roster();
         }
+        n_in_row++;
+    }
+    // ---- magic items and Adventure Packs: on / off the portal, next to the Skylander
+    ImGui::Dummy(ImVec2(0, S(10)));
+    heading("MAGIC ITEMS & ADVENTURE PACKS");
+    small_text("Click to put one on the portal or take it off. Place an Adventure Pack to unlock its level.", pal::text_dim, 13);
+    group.clear();
+    n_in_row = 0;
+    for (auto& it : portal::items()) {
+        if (it.group != group) {
+            group = it.group;
+            ImGui::Dummy(ImVec2(0, S(2)));
+            std::string up = group;
+            for (auto& ch_ : up) ch_ = (char)std::toupper((unsigned char)ch_);
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            text_at(ImGui::GetWindowDrawList(), g_black, 15, ImVec2(p.x + S(4), p.y), pal::gold, up.c_str());
+            ImGui::Dummy(ImVec2(0, S(22)));
+            n_in_row = 0;
+        }
+        if (n_in_row == per_row) n_in_row = 0;
+        else if (n_in_row > 0) ImGui::SameLine();
+        portal::Figure card{it.name, it.group, "", true};
+        if (figure_card(card, ImVec2(cw, ch), it.on, it.on, true)) portal::set_item(it.name, !it.on);
         n_in_row++;
     }
     ImGui::Dummy(ImVec2(0, S(8)));
@@ -875,6 +908,9 @@ void page_controls() {
         setting_row("Flick sensitivity", "Higher: gentler flicks count as a swing.", false, [&](float w) {
             if (fancy_slider_int(&c.motion_sensitivity, 1, 10, "%d", w, S(62))) mark_dirty();
         });
+    setting_row("Controller rumble", "The controller vibrates when the game makes the Wii Remote rumble.", false, [&](float w) {
+        if (toggle_switch(&c.rumble, w, S(62))) mark_dirty();
+    });
     ImGui::Dummy(ImVec2(0, S(6)));
     small_text("Click a control to change its key, then press the new key or mouse button. The mouse pointer is the Wii Remote pointer.",
                pal::text_dim, 14);
@@ -1090,6 +1126,7 @@ void toggle() {
         }
         g_confirm_quit = false;
         g_capture_action.clear();
+        input::stop_rumble();  // the game pauses: no rumble left running under the menu
     }
     g_open = open;
     // Show / hide the Windows cursor right away (the window procedure decides on WM_SETCURSOR).

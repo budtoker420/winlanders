@@ -765,6 +765,7 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if ((w & 0xFFF0) == SC_KEYMENU) return 0;
         return DefWindowProcW(h, m, w, l);
     case WM_CLOSE:  // end immediately: running static destructors while the game thread draws would crash
+        rt::input::stop_rumble();  // a controller left vibrating would keep going after the process ends
         std::fflush(stdout);
         TerminateProcess(GetCurrentProcess(), 0);
         return 0;

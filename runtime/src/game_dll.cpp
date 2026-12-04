@@ -19,7 +19,8 @@
 #define WL_HLE_FUNCS(X)                                                                                    \
     X(__OSInitAudioSystem) X(__OSStopAudioSystem) X(OSSaveContext) X(OSLoadContext) X(OSInitContext)      \
     X(__OSSetInterruptHandler) X(RealMode) X(OSSleepThread) X(KPADRead) X(KPADSetConnectCallback)         \
-    X(WPADGetStatus) X(WPADProbe) X(WPADSetExtensionCallback) X(WUDInit) X(SCGetAspectRatio)
+    X(WPADGetStatus) X(WPADProbe) X(WPADSetExtensionCallback) X(WUDInit) X(SCGetAspectRatio)         \
+    X(WPADControlMotor)
 #define WL_HOOK_FUNCS(X) X(ppc_hook_idle) X(ppc_hook_frame_target) X(ppc_hook_frame_wait) X(ppc_hook_trace)
 
 #define WL_DECLARE_HLE(n) PPC_EXTERN_FUNC(hle_##n);

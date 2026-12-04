@@ -8,4 +8,8 @@ namespace rt::input {
 // With mouse motion on, it twists the Wii Remote.
 void on_wheel(int delta);
 
+// Any thread: switch the controller's vibration off now (menu opening, window closing). While the game
+// runs, rumble follows the game's own calls again at its next input read.
+void stop_rumble();
+
 }  // namespace rt::input

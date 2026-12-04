@@ -25,3 +25,6 @@ KPADSetConnectCallback
 WPADSetExtensionCallback
 # TV aspect setting -> winlanders.ini Widescreen (the game's own 16:9 mode)
 SCGetAspectRatio
+# Rumble -> the controller's vibration (winlanders.ini [Gamepad] Rumble). Found via SCGetWpadMotorMode (SC item 32):
+# WPAD init stores it in the motor-enabled flag that only WPADControlMotor and WPADIsMotorEnabled read.
+WPADControlMotor

@@ -20,3 +20,4 @@
 803973D0 WPADSetExtensionCallback
 8038FF30 KPADSetConnectCallback
 803DAC40 SCGetAspectRatio
+803977C0 WPADControlMotor

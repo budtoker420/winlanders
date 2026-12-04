@@ -61,8 +61,34 @@ Keyboard and mouse, or an Xbox-style controller (XInput).
   the Wii Remote (wiggle it to shake) and turn the wheel to twist it. With *Controller motion*, the triggers
   twist the remote as far as you press them and a flick of the right stick swings it. *Flick sensitivity*
   sets how fast a flick must be. The motion keys (twist, tilt, shake) work either way.
+- **Rumble:** when the game makes the Wii Remote vibrate, the controller vibrates too (F2 > Controls >
+  *Controller rumble*, on by default).
 
 Every binding is listed and can be changed in `winlanders.ini` (`[Input]`, `[Controller]`) or in the F2 menu.
+
+### Magic items and Adventure Packs
+
+F2 > Portal also has the magic items and Adventure Packs. Click one to put it on the portal next to your
+Skylander, and click again to take it off. Placing an Adventure Pack unlocks its level, as the real toy does.
+Spyro's Adventure has 8 magic items and 5 Adventure Packs (Dragon's Peak, Empire of Ice, Pirate Seas,
+Darklight Crypt, Volcanic Vault); Giants adds the Platinum Hidden Treasure, the Dragonfire Cannons and the
+Scorpion Striker Catapult.
+
+## Known issues
+
+- **Controller motion and rumble are untested on real controllers.** Mouse motion is tested.
+- **Swing direction:** which way the game reads a swing ("up" / "right" on the Wii Remote) is not yet verified.
+- **Skylanders: Giants** has had less play-testing than Spyro's Adventure, and the high-FPS build has not
+  been tested in Giants yet.
+- **Only the European discs** (`SSPP52` revision 3, `SKYP52` revision 0) are supported.
+- **7 untranslated instructions per game:** the recompiler could not translate 7 spots in each game's code.
+  If the game ever reaches one, Winlanders stops with an error naming it ("unimplemented instruction").
+  Please report it if you see that.
+
+### Reporting a bug
+
+Open an [issue](https://github.com/budtoker420/winlanders/issues/new/choose) and attach `winlanders.log`
+(next to `winlanders.exe`). Never attach disc images, keys, or anything from `game\`, `keys\` or `figures\`.
 
 ## Building from source
 

@@ -1,6 +1,6 @@
 WINLANDERS - WHAT HAS BEEN ACHIEVED SO FAR
 ==========================================
-As of 27 November 2026, version 0.5.0
+As of 4 December 2026, version 0.8.0
 
 WHAT IT IS
 ----------
@@ -10,12 +10,12 @@ an emulator:
   - Skylanders: Spyro's Adventure (European release SSPP52)
   - Skylanders: Giants (European release SKYP52)
 
-Both games are in one exe and are played with keyboard and mouse. A virtual Portal of Power creates
+Both games are in one exe and are played with keyboard and mouse or an Xbox-style controller. A virtual Portal of Power creates
 the Skylander figures itself, so no toys, portal or downloads are needed, only the player's own disc
 image. Nothing copyrighted is shipped: Winlanders reads the game from the disc image at start-up.
 
 
-TIMELINE (about three days)
+TIMELINE
 ---------------------------
 25 Nov   Disc analysed: about 19,000 functions mapped with decomp-toolkit, plan drawn up.
 26 Nov   Recompiler written; the game boots from its first instruction.
@@ -26,6 +26,11 @@ TIMELINE (about three days)
 27 Nov   v0.1.2 to v0.4.1: performance, enhancements, in-game menu, loader-only packages.
          Skylanders: Giants ported, boots and plays.
          v0.5.0: one universal exe for both games, with a game picker.
+4 Dec    v0.6.0: the game's code is built on the player's own PC from their disc, with a compiler
+         included in the release; a release audit proves no game code, game data or keys ship.
+         Published on GitHub (github.com/budtoker420/winlanders).
+         v0.7.0: motion controls from the mouse and the controller. v0.7.1: Alt fix.
+         v0.8.0: controller rumble, magic items and Adventure Packs on the portal.
 
 
 THE RECOMPILER
@@ -86,7 +91,11 @@ BEYOND THE ORIGINAL
     - live video and sound settings;
     - rebindable controls;
     - game switching.
-- Wii Remote motion gestures (twist, tilt, shake, push) on keys.
+- Wii Remote motion gestures (twist, tilt, shake, push) on keys, and as optional motion controls:
+  flick the mouse to swing the remote and turn the wheel to twist it; on a controller, the triggers
+  twist it and right-stick flicks swing it.
+- Controller rumble: the game's Wii Remote rumble drives the controller's vibration.
+- The Wii Remote speaker's sounds play through the PC.
 - Choice of GPU (always the graphics card on laptops and PCs with built-in graphics), frame
   captures (F12), health logs for bug reports.
 
@@ -103,7 +112,8 @@ SKYLANDERS: GIANTS IN ONE SESSION
     - a picker appears when both discs are present, with "remember my choice";
     - "Switch to ..." in the menu changes game;
     - graphics output is byte-identical to the previous Spyro's Adventure-only build.
-- Releases are loader packages: about 100 MB of program and readme, no game data.
+- Releases hold the runtime, the recompiler's inputs (addresses and names) and a compiler; each
+  player's PC builds the game code from their own disc on first start. No game data ships.
 
 
 STILL OPEN
@@ -111,12 +121,15 @@ STILL OPEN
 - Spyro's Adventure: 6-7 levels played with many different Skylanders, including Heroic
   Challenges and element-gated areas, all running as intended. A full playthrough is the next
   milestone.
-- Skylanders: Giants: boots and plays, but needs more testing.
-- The Wii Remote's own speaker is silent.
-- The high frame rate build is untested in Giants.
+- Skylanders: Giants: boots and plays, but needs more testing. The high frame rate build is
+  untested in Giants.
+- Controller motion and rumble have not been tried on a real controller yet; which way the game
+  reads a swing is not verified.
+- Only the European discs are supported.
+- 7 instructions per game could not be translated; reaching one stops the game with an error.
 - Network start-up is handled per game; a single offline network emulation for both would be
   cleaner.
-- Colour-variant figures, sidekicks and Giants battle pieces are not on the portal yet.
+- Colour-variant figures are not on the portal yet.
 
 
 STANDING ON SHOULDERS

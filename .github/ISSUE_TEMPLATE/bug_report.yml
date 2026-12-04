@@ -1,0 +1,63 @@
+name: Bug report
+description: Something doesn't work, looks wrong or crashes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Never attach disc images, keys, or files from `game\`, `keys\` or `figures\`.**
+        Winlanders' log (`winlanders.log`) is safe to share.
+  - type: input
+    id: version
+    attributes:
+      label: Winlanders version
+      description: Shown at the top of the F2 menu and in the window title.
+      placeholder: v0.8.0
+    validations:
+      required: true
+  - type: dropdown
+    id: exe
+    attributes:
+      label: Which exe
+      options:
+        - winlanders.exe
+        - winlanders-highfps.exe
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - "Skylanders: Spyro's Adventure"
+        - "Skylanders: Giants"
+        - Both / before a game starts
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you see, and what did you expect instead? Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: Where in the game, which Skylander, what you pressed.
+      placeholder: |
+        1. ...
+        2. ...
+  - type: textarea
+    id: log
+    attributes:
+      label: winlanders.log
+      description: Drag `winlanders.log` (next to `winlanders.exe`) into this box. Copy it right after the problem, before starting Winlanders again.
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings and PC
+      description: Anything you changed in F2 / `winlanders.ini`, your graphics card and controller (if any).

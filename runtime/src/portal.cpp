@@ -18,6 +18,7 @@
 #include <cstring>
 #include <deque>
 #include <filesystem>
+#include <map>
 #include <mutex>
 #include <fstream>
 #include <random>
@@ -142,6 +143,34 @@ constexpr FigureInfo kFigures[] = {
 
 int g_generation = 1;  // figures the running game knows: 0 Spyro's Adventure, 1 Giants (game.h)
 
+// Magic items and Adventure Packs: toys that stand on the portal next to the Skylander. IDs / variants as
+// on the real toys (the same list as Dolphin's). Adventure Packs unlock their level when first placed.
+struct ItemInfo {
+    const char* name;
+    uint16_t id, variant;
+    const char* group;  // "Magic Items" or "Adventure Packs"
+    int generation;     // 0 Spyro's Adventure (works in Giants too), 1 Giants only
+};
+constexpr ItemInfo kItems[] = {
+    {"Anvil Rain", 200, 0x0000, "Magic Items", 0},
+    {"Hidden Treasure", 201, 0x0000, "Magic Items", 0},
+    {"Healing Elixir", 202, 0x0000, "Magic Items", 0},
+    {"Ghost Pirate Swords", 203, 0x0000, "Magic Items", 0},
+    {"Time Twister Hourglass", 204, 0x0000, "Magic Items", 0},
+    {"Sky-Iron Shield", 205, 0x0000, "Magic Items", 0},
+    {"Winged Boots", 206, 0x0000, "Magic Items", 0},
+    {"Sparx Dragonfly", 207, 0x0000, "Magic Items", 0},
+    {"Platinum Hidden Treasure", 201, 0x0002, "Magic Items", 1},
+    {"Dragonfire Cannon", 208, 0x1206, "Magic Items", 1},
+    {"Golden Dragonfire Cannon", 208, 0x1602, "Magic Items", 1},
+    {"Scorpion Striker Catapult", 209, 0x1206, "Magic Items", 1},
+    {"Dragon's Peak", 300, 0x0000, "Adventure Packs", 0},
+    {"Empire of Ice", 301, 0x0000, "Adventure Packs", 0},
+    {"Pirate Seas", 302, 0x0000, "Adventure Packs", 0},
+    {"Darklight Crypt", 303, 0x0000, "Adventure Packs", 0},
+    {"Volcanic Vault", 304, 0x0000, "Adventure Packs", 0},
+};
+
 // Spyro's Adventure toys have variant 0 and IDs below 100 (or the 400s legendaries); everything else
 // (Giants core / Giants, LightCore, Series 2, new legendaries) came with Giants.
 int figure_generation(const FigureInfo& fi) { return fi.variant != 0 || (fi.id >= 100 && fi.id < 400) ? 1 : 0; }
@@ -199,6 +228,8 @@ uint64_t g_pending_at = 0;   // timebase when it goes on
 std::mutex g_roster_mu;      // roster, presets and requests: read and changed by the window / menu threads
 constexpr int kNoRequest = -2;
 int g_request = kNoRequest;  // menu: roster index to put on the portal (-1: none), applied by poll()
+std::map<std::string, int> g_item_slots;                  // items on the portal -> their slot
+std::vector<std::pair<std::string, bool>> g_item_requests;  // menu: put on (true) / take off, applied by poll()
 std::string g_config_path = "portal.txt", g_presets_path = "portal_presets.txt";
 struct PresetEntry {
     std::string name;
@@ -260,6 +291,12 @@ std::array<uint8_t, kFigureSize> create_figure(uint16_t id, uint16_t variant) {
         }
     }
     return f;
+}
+
+const ItemInfo* find_item(const std::string& name) {
+    for (auto& it : kItems)
+        if (it.generation <= g_generation && _stricmp(it.name, name.c_str()) == 0) return &it;
+    return nullptr;
 }
 
 const FigureInfo* find_figure(const std::string& name) {
@@ -324,7 +361,8 @@ int place_slot(const std::string& name) {
     fs::path file = g_dir / file_name(name);
     if (!fs::exists(file)) {
         const FigureInfo* fi = find_figure(name);
-        if (!fi) {
+        const ItemInfo* item = fi ? nullptr : find_item(name);
+        if (!fi && !item) {
             // Allow a raw path to an existing figure file as well.
             if (fs::exists(name)) return load_into_free_slot(name, name);
             log("portal", "unknown figure \"%s\"", name.c_str());
@@ -332,9 +370,10 @@ int place_slot(const std::string& name) {
         }
         std::error_code ec;
         fs::create_directories(g_dir, ec);
-        auto f = create_figure(fi->id, fi->variant);
+        uint16_t id = fi ? fi->id : item->id, variant = fi ? fi->variant : item->variant;
+        auto f = create_figure(id, variant);
         std::ofstream(file, std::ios::binary).write((const char*)f.data(), kFigureSize);
-        log("portal", "created new figure %s (id %u) -> %s", fi->name, fi->id, file.string().c_str());
+        log("portal", "created new figure %s (id %u) -> %s", fi ? fi->name : item->name, id, file.string().c_str());
     }
     return load_into_free_slot(file, name);
 }
@@ -419,6 +458,28 @@ std::vector<Figure> figures() {
         at = now;
     }
     return cache;
+}
+
+std::vector<Item> items() {
+    std::lock_guard<std::mutex> lk(g_roster_mu);
+    std::vector<Item> out;
+    for (auto& it : kItems) {
+        if (it.generation > g_generation) continue;
+        bool on = g_item_slots.count(it.name) != 0;
+        for (auto& [n, want] : g_item_requests)  // a change not yet applied shows already
+            if (n == it.name) on = want;
+        out.push_back({it.name, it.group, on});
+    }
+    return out;
+}
+
+void set_item(const std::string& name, bool on) {
+    std::lock_guard<std::mutex> lk(g_roster_mu);
+    const ItemInfo* it = find_item(name);
+    if (!it) return;
+    std::erase_if(g_item_requests, [&](const auto& r) { return r.first == it->name; });
+    g_item_requests.push_back({it->name, on});
+    log("portal", "%s %s the portal", it->name, on ? "onto" : "off");
 }
 
 std::vector<std::string> roster() {
@@ -561,6 +622,17 @@ void init(const std::string& config_path, const std::string& presets_path, const
         g_roster_index = 0;
         g_current_slot = place_slot(g_roster[0]);
     }
+    // WL_ITEMS="Dragon's Peak,Winged Boots": items on the portal from the start (testing without a person).
+    if (const char* e = std::getenv("WL_ITEMS")) {
+        std::string list = e;
+        for (size_t a = 0; a < list.size();) {
+            size_t c = list.find(',', a);
+            std::string n = list.substr(a, c == std::string::npos ? std::string::npos : c - a);
+            if (const ItemInfo* it = find_item(n)) g_item_requests.push_back({it->name, true});
+            else log("portal", "WL_ITEMS: unknown item \"%s\"", n.c_str());
+            a = c == std::string::npos ? list.size() : c + 1;
+        }
+    }
 }
 
 bool command(const uint8_t* b, uint32_t len) {
@@ -636,6 +708,16 @@ uint32_t poll(uint8_t out[32]) {
         switch_to(g_request);
         g_request = kNoRequest;
     }
+    for (auto& [name, on] : g_item_requests) {  // the menu put an item on / took one off
+        auto it = g_item_slots.find(name);
+        if (on && it == g_item_slots.end()) {
+            if (int slot = place_slot(name); slot >= 0) g_item_slots[name] = slot;
+        } else if (!on && it != g_item_slots.end()) {
+            remove_slot(it->second);  // saves the item's file
+            g_item_slots.erase(it);
+        }
+    }
+    g_item_requests.clear();
     if (!g_pending_name.empty() && timebase() >= g_pending_at) {  // a switch: the next one goes on now
         g_current_slot = place_slot(g_pending_name);
         g_pending_name.clear();

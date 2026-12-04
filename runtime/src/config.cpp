@@ -79,6 +79,10 @@ ControllerMotion = false
 ; How easily a flick counts as a swing, 1 (only very fast flicks) to 10 (gentle flicks).
 MotionSensitivity = 5
 
+[Gamepad]
+; Rumble: when the game makes the Wii Remote vibrate, the controller (Xbox-style, XInput) vibrates too.
+Rumble = true
+
 [Advanced]
 ; Run graphics on a separate CPU thread (much faster in busy scenes).
 GpuThread = true
@@ -246,6 +250,8 @@ void apply(const std::string& section, const std::string& key, const std::string
         if (k == "mousemotion") g_cfg.mouse_motion = parse_bool(value);
         else if (k == "controllermotion") g_cfg.controller_motion = parse_bool(value);
         else if (k == "motionsensitivity") g_cfg.motion_sensitivity = std::clamp(std::atoi(value.c_str()), 1, 10);
+    } else if (s == "gamepad") {
+        if (k == "rumble") g_cfg.rumble = parse_bool(value);
     } else if (s == "advanced") {
         if (k == "gputhread") g_cfg.gpu_thread = parse_bool(value);
         else if (k == "renderthread") g_cfg.render_thread = parse_bool(value);
@@ -424,6 +430,7 @@ std::vector<std::array<std::string, 3>> entries() {
         {"Motion", "MouseMotion", fmt_bool(c.mouse_motion)},
         {"Motion", "ControllerMotion", fmt_bool(c.controller_motion)},
         {"Motion", "MotionSensitivity", std::to_string(c.motion_sensitivity)},
+        {"Gamepad", "Rumble", fmt_bool(c.rumble)},
         {"Advanced", "GpuThread", fmt_bool(c.gpu_thread)},
         {"Advanced", "RenderThread", fmt_bool(c.render_thread)},
         {"Advanced", "VertexThread", fmt_bool(c.vertex_thread)},

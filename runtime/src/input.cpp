@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <mutex>
 #include <bit>
 #include <chrono>
 #include <cmath>
@@ -67,7 +68,22 @@ struct Pad {
     uint64_t next_scan = 0;
     XINPUT_GAMEPAD g{};
     bool connected = false;
+    bool rumbling = false;  // vibration currently switched on
 } g_pad;
+
+// ---- rumble: the game's WPADControlMotor (Wii Remote motor) -> the controller's vibration
+std::atomic<bool> g_motor{false};  // the game wants the Wii Remote's motor running
+std::mutex g_rumble_mu;            // XInputSetState from the game thread and the window thread
+// Switches the controller's vibration on or off (only when it changes). Strong low motor, lighter high
+// motor: close to the Wii Remote's single buzz.
+void set_vibration(bool on) {
+    std::lock_guard<std::mutex> lk(g_rumble_mu);
+    if (on == g_pad.rumbling || g_pad.slot < 0) { if (g_pad.slot < 0) g_pad.rumbling = false; return; }
+    XINPUT_VIBRATION v{};
+    v.wLeftMotorSpeed = on ? 0x9000 : 0;
+    v.wRightMotorSpeed = on ? 0x4000 : 0;
+    if (XInputSetState((DWORD)g_pad.slot, &v) == ERROR_SUCCESS) g_pad.rumbling = on;
+}
 void pad_poll() {
     uint64_t now = GetTickCount64();
     g_pad.connected = false;
@@ -80,6 +96,7 @@ void pad_poll() {
         }
         log("input", "controller %d disconnected", g_pad.slot);
         g_pad.slot = -1;
+        g_pad.rumbling = false;
     }
     if (now < g_pad.next_scan) return;
     g_pad.next_scan = now + 2000;
@@ -304,6 +321,13 @@ uint32_t scripted() {
 Sample poll() {
     Sample s;
     s.buttons = scripted();
+    // Rumble follows the game only while it is being played: not without focus, nor with the menu open
+    // (every early return below leaves `live` false, which switches it off).
+    bool live = false;
+    struct RumbleUpdate {
+        bool& live;
+        ~RumbleUpdate() { set_vibration(live && g_motor && config::get().rumble && g_pad.connected); }
+    } rumble_update{live};
     HWND hwnd = (HWND)video::window();
     if (!hwnd || GetForegroundWindow() != hwnd) return s;  // only when the game window has focus
     pad_poll();
@@ -322,6 +346,7 @@ Sample poll() {
         for (int vk : config::keys("Menu")) any |= down(vk);
         if (menu::input_blocked(any)) return s;
     }
+    live = true;
     static bool capture_prev = false, fullscreen_prev = false;
     bool cap = held("Capture"), fs = held("FullscreenToggle");
     if (cap && !capture_prev) video::request_capture();
@@ -426,6 +451,7 @@ Sample poll() {
 }  // namespace rt::input
 
 void rt::input::on_wheel(int delta) { g_wheel += delta; }
+void rt::input::stop_rumble() { set_vibration(false); }
 
 using namespace rt;
 
@@ -552,6 +578,18 @@ PPC_FUNC(hle_KPADRead) {
     input::wf(buf + 0x74, len3(m.nacc));      // acc_value
     input::wf(buf + 0x78, len3(nd));          // acc_speed
     ctx.r[3] = 1;
+}
+
+// void WPADControlMotor(s32 chan, u32 command): 1 = rumble, 0 = stop. Channel 0 drives the controller's
+// vibration (input::poll applies it). The SDK version would do nothing: no Wii Remote is connected at that level.
+PPC_FUNC(hle_WPADControlMotor) {
+    (void)base;
+    uint32_t chan = ctx.r[3], cmd = ctx.r[4];
+    if (chan != 0) return;
+    bool on = cmd == 1;
+    static const bool trace = std::getenv("WL_RUMBLE_LOG") != nullptr;  // testing without a controller
+    if (trace && on != input::g_motor) log("input", "rumble %s", on ? "on" : "off");
+    input::g_motor = on;
 }
 
 // Controllers never connect over Bluetooth here, so tell the game channel 0 did:

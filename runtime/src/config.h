@@ -28,6 +28,8 @@ struct Config {
     bool mouse_motion = false;       // mouse flicks swing the Wii Remote, the wheel twists it
     bool controller_motion = false;  // triggers twist the remote by how far they are pressed, right-stick flicks swing it
     int motion_sensitivity = 5;      // 1-10: how easily a flick counts as a swing
+    // [Gamepad]
+    bool rumble = true;  // the game's Wii Remote rumble -> the controller's vibration
     // [Advanced]
     bool gpu_thread = true;  // graphics on its own CPU thread
     bool render_thread = true;  // Direct3D work on a further thread (pipelined with GX)

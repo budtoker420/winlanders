@@ -48,6 +48,16 @@ bool swap_pending();                 // a change is queued or a toy swap is stil
 void set_roster(const std::vector<std::string>& names);
 void put_on_portal(const std::string& name);  // must be in the roster
 
+// Magic items and Adventure Packs: they stand on the portal next to the Skylander until taken off, and are
+// not part of the roster. Their files are in figures\ too. The change is applied at the game's next poll.
+struct Item {
+    std::string name;
+    std::string group;  // "Magic Items" or "Adventure Packs"
+    bool on;            // on the portal (or about to be)
+};
+std::vector<Item> items();  // the items this game knows
+void set_item(const std::string& name, bool on);
+
 struct Preset {
     std::string name;
     std::vector<std::string> roster;
