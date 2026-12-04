@@ -88,4 +88,7 @@ if(WINLANDERS_HIGHFPS)
 endif()
 # Windows app (no console window); main() stays the entry point. Logs go to winlanders.log.
 target_link_options(winlanders PRIVATE /STACK:16777216 /DEBUG /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+# Shipped exes must not carry the build machine's paths or build time: record only the PDB's file name
+# (not its full path) and a content hash instead of a link timestamp.
+target_link_options(winlanders PRIVATE "/PDBALTPATH:%_PDB%" /Brepro)
 target_compile_options(winlanders PRIVATE /Zi)

@@ -11,7 +11,8 @@ the player's PC from their own disc. This script fails (exit 1) when it finds:
   2. raw bytes of a local main.dol (64 sampled windows of its code sections, searched in every file);
   3. recompiled game code: a module's function-name table (many long symbol names from symbols.txt in one
      binary; the runtime itself names only the few functions it overrides);
-  4. the Wii common key (recognised by its SHA-256; players supply it from their own console).
+  4. the Wii common key (recognised by its SHA-256; players supply it from their own console);
+  5. traces of the build machine: a PDB path with folders, or this PC's user name, computer name or folder.
 --repo checks the source tree instead of a release: games/<module>/*.txt and source files are expected there.
 With no --dol arguments it uses games/*/main.dol from the source tree, when present.
 """
@@ -152,6 +153,22 @@ def main():
                     break
         if found:
             problems.append(f"{rel}: contains the Wii common key")
+
+    # 5. Traces of the machine that built it: a debug-info (PDB) path with folders in it, or this PC's
+    #    user name, computer name or source folder anywhere outside the stock LLVM toolchain.
+    here = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    local = {os.environ.get("USERNAME", ""), os.environ.get("COMPUTERNAME", ""), here, here.replace("\\", "/")}
+    local = [s.encode() for s in local if len(s) >= 4]
+    for rel, data in files.items():
+        if rel.startswith("toolchain/"):
+            continue
+        for m in re.finditer(rb"RSDS.{20}([^\x00]{1,260})\x00", data, re.S):
+            if re.search(rb"[\\/:]", m.group(1)):
+                problems.append(f"{rel}: debug-info path names the build folder ({m.group(1).decode(errors='replace')})")
+        low = data.lower()
+        for s in local:
+            if s.lower() in low:
+                problems.append(f"{rel}: contains this PC's user name, computer name or folder ({s.decode()})")
 
     total = sum(len(d) for d in files.values())
     print(f"audited {len(files)} files, {total / 2**20:.1f} MiB, against {len(dols)} DOL(s) and {len(syms)} symbol table(s)")

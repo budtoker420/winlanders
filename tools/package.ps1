@@ -92,6 +92,9 @@ if ($LASTEXITCODE -ne 0) { throw "The release audit failed: nothing was zipped."
 
 $zip = "$out.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
+# The zip stores each file's local modification time: use a fixed one, so it says nothing about the build.
+$fixed = Get-Date "2026-01-01T00:00:00"
+Get-ChildItem -Recurse $out | ForEach-Object { $_.LastWriteTime = $fixed; $_.CreationTime = $fixed }
 Compress-Archive -Path "$out\*" -DestinationPath $zip -CompressionLevel Optimal
 python tools\audit_release.py $zip
 if ($LASTEXITCODE -ne 0) { Remove-Item -Force $zip; throw "The release audit failed on the zip." }
