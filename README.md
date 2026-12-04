@@ -5,6 +5,9 @@ emulator: **Skylanders: Spyro's Adventure** and **Skylanders: Giants**. It recom
 code into native x86-64 code ahead of time, and rebuilds the parts of the Wii the game relies on (operating
 system services, graphics, sound, disc, saves, controllers and the Portal of Power) in software.
 
+> **Made entirely with Claude Code.** All of Winlanders (the recompiler, the runtime, the tools and this
+> documentation) was written using [Claude Code](https://claude.com/claude-code), Anthropic's AI coding tool.
+
 > **Bring your own game.** Winlanders contains no game: no game code, no game data and no console keys.
 > To play, you need **your own disc image** of a supported game, dumped from a disc you own, and the **Wii
 > common key from your own console**. Winlanders builds everything else from those on your PC.
@@ -111,7 +114,9 @@ This collects the following into `release\Winlanders-v<version>.zip`:
 - the licence files.
 
 An official [LLVM release](https://github.com/llvm/llvm-project/releases) is the recommended source of the
-toolchain. `tools\audit_release.py` must pass, or no zip is written. It rejects:
+toolchain. LLVM's licence is kept in `third_party/llvm/LICENSE.TXT`, which `package.ps1` uses when
+`-LlvmLicense` is not given and the toolchain folder has none. `tools\audit_release.py` must pass, or no
+zip is written. It rejects:
 - disc images, DOLs, DLLs, generated code and captures;
 - raw bytes of the game's program;
 - a recompiled module's function table.
@@ -135,6 +140,7 @@ any later version**: see [LICENSE](LICENSE). Third-party components and their li
 
 ## Credits
 
+- **[Claude Code](https://claude.com/claude-code)** by Anthropic: Winlanders was made entirely with Claude Code.
 - **[Dolphin](https://dolphin-emu.org/)**: its developers' public research into the Wii hardware (GX/TEV
   graphics, the AX sound DSP, IOS) made this project possible.
 - **[decomp-toolkit](https://github.com/encounter/decomp-toolkit)** by Luke Street: disc and program analysis

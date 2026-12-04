@@ -38,7 +38,7 @@ if (-not $LlvmBin -or -not (Test-Path "$LlvmBin\clang-cl.exe") -or -not (Test-Pa
     throw "No LLVM toolchain found: pass -LlvmBin <folder with clang-cl.exe and lld-link.exe>."
 }
 if (-not $LlvmLicense) {
-    foreach ($c in @("$LlvmBin\..\LICENSE.TXT", "$LlvmBin\LICENSE.TXT")) { if (Test-Path $c) { $LlvmLicense = $c; break } }
+    foreach ($c in @("$LlvmBin\..\LICENSE.TXT", "$LlvmBin\LICENSE.TXT", "third_party\llvm\LICENSE.TXT")) { if (Test-Path $c) { $LlvmLicense = $c; break } }
 }
 if (-not $LlvmLicense -or -not (Test-Path $LlvmLicense)) {
     throw "LLVM's LICENSE.TXT must ship with clang-cl and lld-link: pass -LlvmLicense <path> (it is in an LLVM install folder, or llvm-project/LICENSE.TXT)."
@@ -68,6 +68,7 @@ Winlanders v$version
 ====================
 
 Runs Skylanders: Spyro's Adventure (SSPP52) and Skylanders: Giants (SKYP52) for Wii natively on Windows.
+Made entirely with Claude Code (https://claude.com/claude-code), Anthropic's AI coding tool.
 
 This download contains no game code and no game data. Put your own disc image (.wbfs or .iso) next to
 winlanders.exe and start it. On the first start with a disc, Winlanders reads the game's program from

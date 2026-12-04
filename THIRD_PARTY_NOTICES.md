@@ -8,7 +8,7 @@ them are compatible with the GPL.
 |---|---|---|
 | Dear ImGui 1.93.1 | `third_party/imgui-1.93.1/`, compiled into `winlanders.exe` | MIT |
 | AMD FidelityFX Super Resolution 1 (EASU + RCAS) | ported into `runtime/src/video/d3d11.cpp`, compiled into `winlanders.exe` | MIT |
-| LLVM clang-cl and lld-link | `toolchain\` in release packages only, not in this repository | Apache License 2.0 with LLVM Exceptions |
+| LLVM clang-cl and lld-link | `toolchain\` in release packages only, not in this repository (licence text: `third_party/llvm/LICENSE.TXT`) | Apache License 2.0 with LLVM Exceptions |
 
 Tools used during development, not included: [decomp-toolkit](https://github.com/encounter/decomp-toolkit)
 (MIT / Apache-2.0) produced the function maps in `games/*/symbols.txt`.
