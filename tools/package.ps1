@@ -94,8 +94,13 @@ $zip = "$out.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 # The zip stores each file's local modification time: use a fixed one, so it says nothing about the build.
 $fixed = Get-Date "2026-01-01T00:00:00"
-Get-ChildItem -Recurse $out | ForEach-Object { $_.LastWriteTime = $fixed; $_.CreationTime = $fixed }
-Compress-Archive -Path "$out\*" -DestinationPath $zip -CompressionLevel Optimal
+# Files first, then folders from the deepest up: touching an item inside a folder updates the folder's time.
+Get-ChildItem -Recurse $out | Sort-Object { $_.PSIsContainer }, { -$_.FullName.Length } |
+    ForEach-Object { $_.LastWriteTime = $fixed; $_.CreationTime = $fixed }
+# .NET's ZipFile, not Compress-Archive: entries keep the files' (fixed) times, where Compress-Archive stamps
+# folder entries with the current time, and paths use "/" so every unzip tool reads them.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory($out, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 python tools\audit_release.py $zip
 if ($LASTEXITCODE -ne 0) { Remove-Item -Force $zip; throw "The release audit failed on the zip." }
 Write-Host ("release: {0} ({1:N0} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))
