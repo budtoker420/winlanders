@@ -33,6 +33,7 @@
 #include <vector>
 
 #include "../rt.h"
+#include "../input.h"
 #include "ui/menu.h"
 #include "png.h"
 #include "video.h"
@@ -717,6 +718,9 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
             return TRUE;
         }
         return DefWindowProcW(h, m, w, l);
+    case WM_MOUSEWHEEL:  // mouse motion: the wheel twists the Wii Remote
+        rt::input::on_wheel(GET_WHEEL_DELTA_WPARAM(w));
+        return 0;
     case WM_SIZE:
         g_client_w = LOWORD(l) ? LOWORD(l) : 1;
         g_client_h = HIWORD(l) ? HIWORD(l) : 1;
@@ -727,6 +731,12 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
             return 0;
         }
         break;
+    case WM_SYSCOMMAND:
+        // Alt on its own would open the window menu: the next key then picks from it (X = Maximize, which is
+        // also Twist Right), and the menu holds the keyboard meanwhile. The game window has no use for it.
+        // Alt+F4, Alt+Enter and F11 are not affected.
+        if ((w & 0xFFF0) == SC_KEYMENU) return 0;
+        return DefWindowProcW(h, m, w, l);
     case WM_APP_FULLSCREEN: {  // borderless fullscreen on the window's monitor, or back to the window
         static bool full = false;
         static RECT saved{};
@@ -1422,6 +1432,8 @@ bool init() {
     }
 #endif
     factory->CreateSwapChainForHwnd(g_dev, g_hwnd, &sd, nullptr, nullptr, &g_swap);
+    // Fullscreen is ours (borderless, WM_APP_FULLSCREEN): DXGI must not also act on Alt+Enter.
+    factory->MakeWindowAssociation(g_hwnd, DXGI_MWA_NO_ALT_ENTER);
 #ifdef WL_HIGHFPS
     if (g_swap) {
         IDXGISwapChain2* sc2 = nullptr;

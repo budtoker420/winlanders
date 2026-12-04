@@ -68,6 +68,17 @@ Mute = false
 ; Sounds the game plays on the Wii Remote's own speaker, played through your PC speakers instead.
 RemoteSpeaker = true
 
+[Motion]
+; Motion controls (Wii Remote movement) from the mouse and the controller. They work alongside the motion
+; keys in [Input]. Mouse: flick the mouse quickly to swing the Wii Remote that way (wiggle it to shake),
+; and turn the mouse wheel to twist the remote; it levels out again when you stop.
+MouseMotion = false
+; Controller: the triggers twist the remote as far as they are pressed (left = twist left), and flicking the
+; right stick swings the remote that way (wiggle it to shake).
+ControllerMotion = false
+; How easily a flick counts as a swing, 1 (only very fast flicks) to 10 (gentle flicks).
+MotionSensitivity = 5
+
 [Advanced]
 ; Run graphics on a separate CPU thread (much faster in busy scenes).
 GpuThread = true
@@ -231,6 +242,10 @@ void apply(const std::string& section, const std::string& key, const std::string
         if (k == "volume") g_cfg.volume = std::clamp((float)std::atof(value.c_str()), 0.0f, 1.0f);
         else if (k == "mute") g_cfg.mute = parse_bool(value);
         else if (k == "remotespeaker") g_cfg.remote_speaker = parse_bool(value);
+    } else if (s == "motion") {
+        if (k == "mousemotion") g_cfg.mouse_motion = parse_bool(value);
+        else if (k == "controllermotion") g_cfg.controller_motion = parse_bool(value);
+        else if (k == "motionsensitivity") g_cfg.motion_sensitivity = std::clamp(std::atoi(value.c_str()), 1, 10);
     } else if (s == "advanced") {
         if (k == "gputhread") g_cfg.gpu_thread = parse_bool(value);
         else if (k == "renderthread") g_cfg.render_thread = parse_bool(value);
@@ -406,6 +421,9 @@ std::vector<std::array<std::string, 3>> entries() {
         {"Audio", "Volume", vol},
         {"Audio", "Mute", fmt_bool(c.mute)},
         {"Audio", "RemoteSpeaker", fmt_bool(c.remote_speaker)},
+        {"Motion", "MouseMotion", fmt_bool(c.mouse_motion)},
+        {"Motion", "ControllerMotion", fmt_bool(c.controller_motion)},
+        {"Motion", "MotionSensitivity", std::to_string(c.motion_sensitivity)},
         {"Advanced", "GpuThread", fmt_bool(c.gpu_thread)},
         {"Advanced", "RenderThread", fmt_bool(c.render_thread)},
         {"Advanced", "VertexThread", fmt_bool(c.vertex_thread)},

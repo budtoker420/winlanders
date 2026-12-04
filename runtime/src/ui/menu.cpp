@@ -863,6 +863,19 @@ void key_chip(ImDrawList* dl, ImVec2& at, const char* name, bool pending) {
 void page_controls() {
     uint64_t now = GetTickCount64();
     if (!g_capture_action.empty() && now > g_capture_until) g_capture_action.clear();
+    auto& c = config::edit();
+    heading("MOTION CONTROLS");
+    setting_row("Mouse motion", "Flick the mouse to swing the Wii Remote, wiggle it to shake. The wheel twists the remote.", false, [&](float w) {
+        if (toggle_switch(&c.mouse_motion, w, S(62))) mark_dirty();
+    });
+    setting_row("Controller motion", "Triggers twist the remote as far as you press them. Flick the right stick to swing.", false, [&](float w) {
+        if (toggle_switch(&c.controller_motion, w, S(62))) mark_dirty();
+    });
+    if (c.mouse_motion || c.controller_motion)
+        setting_row("Flick sensitivity", "Higher: gentler flicks count as a swing.", false, [&](float w) {
+            if (fancy_slider_int(&c.motion_sensitivity, 1, 10, "%d", w, S(62))) mark_dirty();
+        });
+    ImGui::Dummy(ImVec2(0, S(6)));
     small_text("Click a control to change its key, then press the new key or mouse button. The mouse pointer is the Wii Remote pointer.",
                pal::text_dim, 14);
     ImGui::Dummy(ImVec2(0, S(4)));

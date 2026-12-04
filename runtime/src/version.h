@@ -5,7 +5,7 @@
 #pragma once
 
 #define WL_VERSION_MAJOR 0
-#define WL_VERSION_MINOR 6
+#define WL_VERSION_MINOR 7
 #define WL_VERSION_PATCH 0
 
 #define WL_STR2(x) #x

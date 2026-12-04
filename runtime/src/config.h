@@ -24,6 +24,10 @@ struct Config {
     float volume = 1.0f;  // 0.0 - 1.0
     bool mute = false;
     bool remote_speaker = true;  // play the Wii Remote speaker sounds through the PC
+    // [Motion]
+    bool mouse_motion = false;       // mouse flicks swing the Wii Remote, the wheel twists it
+    bool controller_motion = false;  // triggers twist the remote by how far they are pressed, right-stick flicks swing it
+    int motion_sensitivity = 5;      // 1-10: how easily a flick counts as a swing
     // [Advanced]
     bool gpu_thread = true;  // graphics on its own CPU thread
     bool render_thread = true;  // Direct3D work on a further thread (pipelined with GX)

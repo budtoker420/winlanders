@@ -57,6 +57,10 @@ Keyboard and mouse, or an Xbox-style controller (XInput).
 - **WASD** moves the Nunchuk stick; **left / right mouse button** are **A / B**.
 - **F2** opens the in-game menu: the portal and team builder, video and sound settings, rebindable controls, and switching games.
 - **F11** toggles fullscreen.
+- **Motion controls** (optional, F2 > Controls, off by default): with *Mouse motion*, flick the mouse to swing
+  the Wii Remote (wiggle it to shake) and turn the wheel to twist it. With *Controller motion*, the triggers
+  twist the remote as far as you press them and a flick of the right stick swings it. *Flick sensitivity*
+  sets how fast a flick must be. The motion keys (twist, tilt, shake) work either way.
 
 Every binding is listed and can be changed in `winlanders.ini` (`[Input]`, `[Controller]`) or in the F2 menu.
 

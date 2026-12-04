@@ -17,7 +17,9 @@
 #include <xinput.h>
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <string>
@@ -28,6 +30,7 @@
 #include "game.h"
 #include "rt.h"
 #include "config.h"
+#include "input.h"
 #include "portal.h"
 #include "video/video.h"
 #include "ui/menu.h"
@@ -161,6 +164,10 @@ struct Sample {
     float roll = 0, pitch = 0;
     bool shake_remote = false, shake_nunchuk = false;
     bool jiggle = false, thrust = false;
+    // Motion controls: a flick of the mouse or the right stick swings the remote (dir: screen x right,
+    // y up, length 1); amp is its strength in g.
+    bool swing = false;
+    float swing_dir[2] = {0, 0}, swing_amp = 0;
 };
 
 // Motion keys (Wii Remote gestures):
@@ -177,7 +184,97 @@ struct Motion {
     float hori[2] = {1, 0};
     uint64_t last = 0;
     float phase = 0;
+    // The swing in progress: two ~7 Hz cycles of acceleration along dir (the pattern of the Shake key,
+    // so whatever the game recognises as a shake recognises a swing).
+    float swing_dir[2] = {0, 0}, swing_amp = 0;
+    float swing_t = 0, swing_end = 0;  // seconds into the swing; it lasts while swing_t < swing_end
 } g_motion;
+
+// ---- motion controls (MouseMotion / ControllerMotion in winlanders.ini, F2 > Controls)
+constexpr float kSwingTime = 0.28f;  // seconds per swing
+std::atomic<int> g_wheel{0};         // wheel delta not yet read by the game thread
+
+double seconds() {
+    using namespace std::chrono;
+    return duration<double>(steady_clock::now().time_since_epoch()).count();
+}
+// Flick speed (screen heights per second for the mouse, stick travel per second for the stick) that counts
+// as a swing: sensitivity 1 = 6.0, 5 = 4.2, 10 = 1.95.
+float flick_threshold() { return 6.0f - 0.45f * (float)(config::get().motion_sensitivity - 1); }
+// A swing's strength from how far past the threshold the flick was: 2.5 g (as the Shake key) up to 3.4 g,
+// about the most a Wii Remote measures.
+float swing_amp(float speed) { return std::min(3.4f, 2.0f + 0.5f * speed / flick_threshold()); }
+void set_swing(Sample& s, float dx, float dy, float speed) {
+    float len = std::hypot(dx, dy);
+    if (len <= 0) return;
+    s.swing = true;
+    s.swing_dir[0] = dx / len;
+    s.swing_dir[1] = dy / len;
+    s.swing_amp = swing_amp(speed);
+}
+
+// Mouse: the cursor's speed between two reads; fast enough = a flick in that direction. Repeated flicks
+// (wiggling the mouse) keep restarting the swing, which shakes the remote.
+void mouse_motion(Sample& s, HWND hwnd) {
+    static POINT last{};
+    static double last_t = 0;
+    static bool have = false;
+    POINT p;
+    RECT rc;
+    double now = seconds();
+    if (!GetCursorPos(&p) || !GetClientRect(hwnd, &rc) || rc.bottom <= 0) { have = false; return; }
+    double dt = now - last_t;
+    bool fresh = have && dt > 0.002 && dt < 0.1;  // after a pause (menu, focus lost) only take a new start
+    float dx = (float)(p.x - last.x), dy = (float)(p.y - last.y);
+    last = p;
+    last_t = now;
+    have = true;
+    if (!fresh) return;
+    float speed = std::hypot(dx, dy) / (float)rc.bottom / (float)dt;  // screen heights per second
+    if (speed >= flick_threshold()) set_swing(s, dx, -dy, speed);
+}
+// Mouse wheel: each notch twists the remote 30 degrees (wheel down = clockwise), up to 90; with no
+// scrolling for 0.6 s it levels out again.
+float wheel_roll() {
+    static float roll = 0;
+    static double last = 0;
+    int d = g_wheel.exchange(0);
+    double now = seconds();
+    if (d) {
+        roll = std::clamp(roll - (float)d / 120.0f * (kQuarter / 3), -kQuarter, kQuarter);
+        last = now;
+    } else if (now - last > 0.6) {
+        roll = 0;
+    }
+    return roll;
+}
+// Right stick: a flick goes from the centre to the edge within 0.12 s (less at low sensitivity); one swing
+// per flick, the next once the stick has come back towards the centre.
+void stick_motion(Sample& s) {
+    static double centred_at = 0;
+    static bool fired = false;
+    float r[2];
+    stick(g_pad.g.sThumbRX, g_pad.g.sThumbRY, r);
+    float m = std::hypot(r[0], r[1]);
+    double now = seconds();
+    if (m < 0.25f) centred_at = now;
+    if (m < 0.5f) fired = false;
+    if (m > 0.9f && !fired) {
+        // Time allowed from centre to edge: 0.12 s at the default sensitivity, 0.08 s at 1, 0.2 s at 10.
+        float window = std::clamp(0.12f * 4.2f / flick_threshold(), 0.05f, 0.2f);
+        float took = std::max((float)(now - centred_at), 0.016f);
+        if (took <= window) {
+            fired = true;
+            // As fast as the window allows = the threshold speed (2.5 g); faster flicks swing harder.
+            set_swing(s, r[0], r[1], flick_threshold() * window / took);
+        }
+    }
+}
+// Triggers: how far each is pressed twists the remote that far (left trigger = left), 0 when both are released.
+float trigger_roll() {
+    auto t = [](BYTE v) { return v <= 20 ? 0.0f : (float)(v - 20) / 235.0f; };
+    return (t(g_pad.g.bRightTrigger) - t(g_pad.g.bLeftTrigger)) * kQuarter;
+}
 
 // WL_AUTOPRESS="600:A,700:A" presses a button at the given time in TENTHS of a second (testing without a person).
 uint32_t scripted() {
@@ -264,6 +361,17 @@ Sample poll() {
     s.shake_nunchuk = held("NunchukShake");
     s.jiggle = held("TwistBackAndForth");
     s.thrust = held("PushPull");
+    const config::Config& cfg = config::get();
+    if (cfg.mouse_motion) {
+        mouse_motion(s, hwnd);
+        if (!s.roll) s.roll = wheel_roll();  // twist keys win over the wheel
+    } else {
+        g_wheel = 0;
+    }
+    if (cfg.controller_motion && g_pad.connected) {
+        stick_motion(s);
+        if (float t = trigger_roll()) s.roll = t;  // analog: replaces the triggers' all-or-nothing twist
+    }
     s.stick[0] = (held("StickRight") ? 1.0f : 0.0f) - (held("StickLeft") ? 1.0f : 0.0f);
     s.stick[1] = (held("StickUp") ? 1.0f : 0.0f) - (held("StickDown") ? 1.0f : 0.0f);
     if (s.stick[0] && s.stick[1]) { s.stick[0] *= 0.7071f; s.stick[1] *= 0.7071f; }
@@ -316,6 +424,8 @@ Sample poll() {
 
 }  // namespace
 }  // namespace rt::input
+
+void rt::input::on_wheel(int delta) { g_wheel += delta; }
 
 using namespace rt;
 
@@ -370,6 +480,22 @@ PPC_FUNC(hle_KPADRead) {
         m.acc[0] += 0.4f * a;
         m.acc[1] += a;
         m.acc[2] += 0.6f * a;
+    }
+    // Swing (mouse / right-stick flick): a fresh one starts at the beginning of its cycle; a flick during a
+    // swing only extends it, so a flick seen over several frames, or a wiggle, keeps one smooth shake going.
+    if (s.swing) {
+        if (m.swing_t >= m.swing_end) m.swing_t = 0;
+        m.swing_end = m.swing_t + input::kSwingTime;
+        m.swing_dir[0] = s.swing_dir[0];
+        m.swing_dir[1] = s.swing_dir[1];
+        m.swing_amp = s.swing_amp;
+    }
+    if (m.swing_t < m.swing_end) {
+        float a = m.swing_amp * std::sin(m.swing_t * 2 * 3.14159265f * 7);
+        m.acc[0] += m.swing_dir[0] * a;          // sideways
+        m.acc[1] += m.swing_dir[1] * a;          // up / down
+        m.acc[2] += 0.3f * a;                    // and a little along the remote, as a real swing has
+        m.swing_t += dt;
     }
     float dist = 1.0f;
     if (s.thrust) {  // forward/back along the pointing axis, ~3 Hz
