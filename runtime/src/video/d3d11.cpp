@@ -64,7 +64,8 @@ void release(T*& p) {
 int kScale = 2;
 int kRtW = kEfbWidth * 2, kRtH = kEfbHeight * 2;
 float g_aspect = 4.0f / 3.0f;  // presented picture aspect (16:9 in widescreen mode)
-constexpr UINT WM_APP_FULLSCREEN = WM_APP + 1;
+// "Toggle fullscreen", posted to the window (a registered message: no other component can send it by accident).
+const UINT WM_APP_FULLSCREEN = RegisterWindowMessageW(L"Winlanders.ToggleFullscreen");
 
 HWND g_hwnd = nullptr;
 std::atomic<int> g_client_w{1280}, g_client_h{960};
@@ -709,8 +710,32 @@ float4 conv_ps(Q i) : SV_Target {
 
 std::atomic<bool> g_fullscreen{false};
 
+// Borderless fullscreen on the window's monitor, or back to the window (window thread).
+void toggle_fullscreen_now(HWND h) {
+    static bool full = false;
+    static RECT saved{};
+    if (!full) {
+        GetWindowRect(h, &saved);
+        MONITORINFO mi{sizeof mi};
+        GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
+        SetWindowLongW(h, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+        SetWindowPos(h, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left,
+                     mi.rcMonitor.bottom - mi.rcMonitor.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+    } else {
+        SetWindowLongW(h, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+        SetWindowPos(h, nullptr, saved.left, saved.top, saved.right - saved.left, saved.bottom - saved.top,
+                     SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW);
+    }
+    full = !full;
+    g_fullscreen = full;
+}
+
 LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (rt::menu::handle_message(h, m, w, l)) return 0;
+    if (m == WM_APP_FULLSCREEN) {
+        toggle_fullscreen_now(h);
+        return 0;
+    }
     switch (m) {
     case WM_SETCURSOR:  // no Windows cursor over the game (the game draws its own pointer); shown in the menu
         if (LOWORD(l) == HTCLIENT && !rt::menu::is_open()) {
@@ -730,32 +755,15 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
             PostMessageW(h, WM_APP_FULLSCREEN, 0, 0);
             return 0;
         }
-        break;
+        // Every other Alt+key (and Alt alone) goes to Windows. This must return: a `break` here once fell off
+        // the end of the function, which is undefined behaviour, and the build turned it into "toggle fullscreen".
+        return DefWindowProcW(h, m, w, l);
     case WM_SYSCOMMAND:
         // Alt on its own would open the window menu: the next key then picks from it (X = Maximize, which is
         // also Twist Right), and the menu holds the keyboard meanwhile. The game window has no use for it.
         // Alt+F4, Alt+Enter and F11 are not affected.
         if ((w & 0xFFF0) == SC_KEYMENU) return 0;
         return DefWindowProcW(h, m, w, l);
-    case WM_APP_FULLSCREEN: {  // borderless fullscreen on the window's monitor, or back to the window
-        static bool full = false;
-        static RECT saved{};
-        if (!full) {
-            GetWindowRect(h, &saved);
-            MONITORINFO mi{sizeof mi};
-            GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
-            SetWindowLongW(h, GWL_STYLE, WS_POPUP | WS_VISIBLE);
-            SetWindowPos(h, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left,
-                         mi.rcMonitor.bottom - mi.rcMonitor.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-        } else {
-            SetWindowLongW(h, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
-            SetWindowPos(h, nullptr, saved.left, saved.top, saved.right - saved.left, saved.bottom - saved.top,
-                         SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW);
-        }
-        full = !full;
-        g_fullscreen = full;
-        return 0;
-    }
     case WM_CLOSE:  // end immediately: running static destructors while the game thread draws would crash
         std::fflush(stdout);
         TerminateProcess(GetCurrentProcess(), 0);
