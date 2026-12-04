@@ -1,0 +1,27 @@
+# Guest functions replaced by native runtime code (runtime/src/hle_*.cpp).
+# The original stays callable as HLE_IMP_<name>.
+
+# DSP bring-up handshake: audio is handled natively later, never by the real DSP.
+__OSInitAudioSystem
+__OSStopAudioSystem
+
+# Context switching -> host fibers (runtime/src/hle_thread.cpp).
+OSSaveContext
+OSLoadContext
+OSInitContext
+__OSSetInterruptHandler
+
+# RealMode(fn) rfi's into fn with translation off to reprogram BATs. Memory is mapped
+# natively, so BAT setup is meaningless.
+RealMode
+OSSleepThread
+
+# Input: the Bluetooth stack (WUD) is never brought up; K&M is injected at KPAD level (phase 5).
+WUDInit
+WPADGetStatus
+KPADRead
+WPADProbe
+KPADSetConnectCallback
+WPADSetExtensionCallback
+# TV aspect setting -> winlanders.ini Widescreen (the game's own 16:9 mode)
+SCGetAspectRatio

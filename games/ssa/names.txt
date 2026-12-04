@@ -1,0 +1,22 @@
+# Extra names for functions dtk could not name (verified by hand against the RVL SDK layout).
+# ADDR NAME
+8037FF90 OSGetCurrentContext
+8037FFA0 OSSaveContext
+803801A0 OSInitContext
+80384E30 RealMode
+805C4730 IdleContext
+8038F8C0 KPADInit
+80376DF0 AXInit
+803DFB50 VIInit
+80395F40 WPADGetStatus
+80395F30 WPADRegisterAllocator
+
+803A7A90 WUDInit
+80395C00 WPADInit
+8038F090 KPADRead
+8038F0A0 KPADReadEx
+80397220 WPADProbe
+
+803973D0 WPADSetExtensionCallback
+8038FF30 KPADSetConnectCallback
+803DAC40 SCGetAspectRatio

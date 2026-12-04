@@ -1,0 +1,129 @@
+WINLANDERS - WHAT HAS BEEN ACHIEVED SO FAR
+==========================================
+As of 27 November 2026, version 0.5.0
+
+WHAT IT IS
+----------
+Winlanders runs two Wii games natively on Windows 11, as real Windows programs rather than through
+an emulator:
+
+  - Skylanders: Spyro's Adventure (European release SSPP52)
+  - Skylanders: Giants (European release SKYP52)
+
+Both games are in one exe and are played with keyboard and mouse. A virtual Portal of Power creates
+the Skylander figures itself, so no toys, portal or downloads are needed, only the player's own disc
+image. Nothing copyrighted is shipped: Winlanders reads the game from the disc image at start-up.
+
+
+TIMELINE (about three days)
+---------------------------
+25 Nov   Disc analysed: about 19,000 functions mapped with decomp-toolkit, plan drawn up.
+26 Nov   Recompiler written; the game boots from its first instruction.
+         Wii OS and hardware layer: threads, interrupts, disc, saves, USB, sound chip.
+         Virtual Portal of Power: the game accepts generated figures.
+         Graphics through Direct3D 11, keyboard and mouse input, sound.
+         v0.1.0, the first playable alpha, then v0.1.1 with speed, sound and graphics fixes.
+27 Nov   v0.1.2 to v0.4.1: performance, enhancements, in-game menu, loader-only packages.
+         Skylanders: Giants ported, boots and plays.
+         v0.5.0: one universal exe for both games, with a game picker.
+
+
+THE RECOMPILER
+--------------
+- Translates the game's PowerPC machine code (the Wii's CPU) into C++ ahead of time:
+  about 22,700 functions and 1.2 million instructions per game, covering about 96.5% of the code.
+- Covers the Wii's paired-single float maths, fused multiply-add and the PowerPC branch and
+  condition-register logic, plus jump tables and indirect calls.
+- Each game's code is a separate module, so several games link into one program.
+
+
+THE WII, REBUILT IN SOFTWARE
+----------------------------
+- Game threads run as host fibers. Interrupts (video, audio, disc, timers) arrive at safe
+  points, as on the real console.
+- IOS (the Wii's system services):
+    - file system and save slots;
+    - e-ticket services;
+    - USB, for the portal;
+    - network devices answered like a console with no internet connection.
+- Disc images are read and decrypted directly (WBFS and ISO, with AES as the Wii does it), with
+  no extraction step. The first run checks the game files byte for byte against the disc.
+- The Portal of Power is emulated at the USB level. Figure files are generated with correct
+  checksums and keys, keep their level, gold and upgrades, and are shared between both games.
+
+
+GRAPHICS
+--------
+- The Wii's GPU (GX) translated to Direct3D 11:
+    - the TEV colour combiner, as one shader that covers every combination;
+    - copies of the screen and depth into textures, with format conversion;
+    - indirect texturing (needed for the Bink videos);
+    - logic ops, lighting, projected textures.
+- Rendering runs on its own threads: graphics, Direct3D and vertex preparation.
+- Several rounds of optimisation, each checked pixel by pixel against recorded benchmark frames,
+  roughly halved frame time in heavy scenes. The result is a steady 60 fps. The high frame rate
+  build runs up to 240 fps; its heaviest scenes went from about 120 to about 180 fps.
+- A record-and-replay benchmark (F9) captures real game frames for exact before/after
+  comparisons.
+
+
+SOUND
+-----
+- The Wii's DSP sound program (AX) is reimplemented natively, including ADPCM voices, sample-rate
+  conversion, filters, the compressor and the reverb/effects bus. Output goes to XAudio2.
+- Sound timing adapts to the game, so busy scenes no longer cause choppy audio.
+
+
+BEYOND THE ORIGINAL
+-------------------
+- Resolution scale (up to 8x the Wii's resolution), the game's own 16:9 widescreen mode,
+  borderless fullscreen.
+- Enhanced lighting (per pixel) with ambient occlusion, FXAA anti-aliasing, and AMD FSR 1
+  upscaling of the HUD and menu textures.
+- The high frame rate build, with the game's timing kept correct.
+- In-game menu (F2), styled to match the game:
+    - portal and team builder with saved teams;
+    - live video and sound settings;
+    - rebindable controls;
+    - game switching.
+- Wii Remote motion gestures (twist, tilt, shake, push) on keys.
+- Choice of GPU (always the graphics card on laptops and PCs with built-in graphics), frame
+  captures (F12), health logs for bug reports.
+
+
+SKYLANDERS: GIANTS IN ONE SESSION
+---------------------------------
+- Function names carried over from Spyro's Adventure by matching code: 302 Nintendo SDK
+  functions located automatically.
+- Recompiled on the first try with the existing tools; one boot hang (the network start-up)
+  found and fixed.
+- 91-figure line-up: the Giants, new core Skylanders, LightCore, Series 2 and the new legendaries.
+- Universal exe:
+    - the game is recognised from the disc;
+    - a picker appears when both discs are present, with "remember my choice";
+    - "Switch to ..." in the menu changes game;
+    - graphics output is byte-identical to the previous Spyro's Adventure-only build.
+- Releases are loader packages: about 100 MB of program and readme, no game data.
+
+
+STILL OPEN
+----------
+- Spyro's Adventure: 6-7 levels played with many different Skylanders, including Heroic
+  Challenges and element-gated areas, all running as intended. A full playthrough is the next
+  milestone.
+- Skylanders: Giants: boots and plays, but needs more testing.
+- The Wii Remote's own speaker is silent.
+- The high frame rate build is untested in Giants.
+- Network start-up is handled per game; a single offline network emulation for both would be
+  cleaner.
+- Colour-variant figures, sidekicks and Giants battle pieces are not on the portal yet.
+
+
+STANDING ON SHOULDERS
+---------------------
+- Dolphin's publicly documented research into the Wii hardware: GX/TEV, AX sound, IOS.
+- decomp-toolkit, for the disc and code analysis.
+- Dear ImGui, for the menu.
+- AMD FidelityFX Super Resolution 1, for the UI upscaling.
+
+Not possible without any of these ^ Awesome resources, shout out to all of the developers

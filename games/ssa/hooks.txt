@@ -1,0 +1,6 @@
+# Runtime calls inserted before specific guest instructions.
+# ADDR HOOK_FUNCTION
+803873A0 ppc_hook_idle   # SelectThread: while (RunQueueBits == 0) {}  -- wait on the host instead
+8000B52C ppc_hook_frame_target   # per-frame function entry: frame-rate target (high-FPS build)
+8000B594 ppc_hook_frame_wait   # frame limiter busy-wait (fn_8000B52C): deliver due interrupts (VI) each pass
+# Debug: "ADDR ppc_hook_trace" logs the first calls of a guest address (args + return address).

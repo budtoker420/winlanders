@@ -1,0 +1,7 @@
+# Runtime calls inserted before specific guest instructions.
+# ADDR HOOK_FUNCTION
+# Skylanders: Giants (SKYP52); located from Spyro's Adventure by matching code (analysis/PHASE0_REPORT.md).
+8036F0B0 ppc_hook_idle   # SelectThread+0x150: while (RunQueueBits == 0) {}  -- wait on the host instead
+8000B390 ppc_hook_frame_target   # per-frame function entry (same code as SSA fn_8000B52C): frame-rate target (high-FPS build)
+8000B3F8 ppc_hook_frame_wait   # frame limiter busy-wait (+0x68, as in SSA): deliver due interrupts (VI) each pass
+# Debug: "ADDR ppc_hook_trace" logs the first calls of a guest address (args + return address).

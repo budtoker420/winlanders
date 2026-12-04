@@ -1,0 +1,73 @@
+# Winlanders: only our own source and what it needs to build goes into git.
+# Nothing from a game disc may be committed: no disc images, no main.dol, no extracted files, no recompiled
+# code, no captures/replays/recordings of a game, no screenshots, no keys. See README.md, "Legal".
+
+# ---- game data and anything derived from it ----
+*.wbfs
+*.iso
+*.rvz
+*.wia
+*.ciso
+*.gcm
+*.dol
+*.rel
+*.elf
+/game/
+/generated/
+/cache/
+/games/*/*
+!/games/*/symbols.txt
+!/games/*/names.txt
+!/games/*/hooks.txt
+!/games/*/overrides.txt
+!/games/*/*.md
+
+# ---- the player's own console data, saves and figures ----
+/keys/
+keys.bin
+otp.bin
+common-key.bin
+/nand/
+/figures/
+*.sky
+
+# ---- captures, benchmarks, recordings, screenshots ----
+/captures/
+/bench/
+/ref/
+*.png
+*.jpg
+*.bmp
+*.dds
+*.ico
+*.wav
+*.raw
+*.wlax
+*.bin
+hostprof.txt
+
+# ---- per-user runtime files ----
+winlanders.ini
+portal.txt
+portal_giants.txt
+portal_presets*.txt
+*.log
+
+# ---- builds, releases, tools you download yourself ----
+/build*/
+/release/
+/backups/
+/decomp-toolkit/
+*.exe
+*.dll
+*.lib
+*.pdb
+*.obj
+*.exp
+*.zip
+*.7z
+build_log.txt
+build_highfps_log.txt
+__pycache__/
+.vs/
+.vscode/

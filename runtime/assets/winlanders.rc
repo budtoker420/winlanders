@@ -1,0 +1,30 @@
+// File version (Properties > Details). Winlanders has no icon of its own (Windows shows its default).
+#include <winver.h>
+#include "../src/version.h"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION WL_VERSION_MAJOR, WL_VERSION_MINOR, WL_VERSION_PATCH, 0
+PRODUCTVERSION WL_VERSION_MAJOR, WL_VERSION_MINOR, WL_VERSION_PATCH, 0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Native Windows runtime for supported Wii games (bring your own disc image)"
+            VALUE "FileVersion", WL_VERSION
+            VALUE "ProductName", "Winlanders"
+            VALUE "ProductVersion", WL_VERSION
+            VALUE "OriginalFilename", "winlanders.exe"
+            VALUE "InternalName", "winlanders"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

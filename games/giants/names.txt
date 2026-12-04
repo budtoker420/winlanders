@@ -1,0 +1,24 @@
+# Extra names for functions dtk could not name in Skylanders: Giants (SKYP52).
+# Located from Spyro's Adventure: unique masked-instruction matches, or the SSA neighbour offset
+# confirmed by identical masked bytes (analysis/PHASE0_REPORT.md).
+# ADDR NAME
+80367BE0 OSGetCurrentContext
+80367BF0 OSSaveContext
+80367C70 OSLoadContext
+80367DF0 OSInitContext
+8036CA80 RealMode
+80377670 KPADInit
+8035EA40 AXInit
+803C7900 VIInit
+8037DCF0 WPADGetStatus
+8037DCE0 WPADRegisterAllocator
+
+8038F840 WUDInit
+8037D9B0 WPADInit
+80376E40 KPADRead
+80376E50 KPADReadEx
+8037EFD0 WPADProbe
+
+8037F180 WPADSetExtensionCallback
+80377CE0 KPADSetConnectCallback
+803C29F0 SCGetAspectRatio
