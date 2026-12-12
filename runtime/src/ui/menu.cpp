@@ -442,7 +442,7 @@ bool figure_card(const portal::Figure& f, ImVec2 size, bool in_team, bool on_por
         text_at(dl, g_bold, 11.5f, ImVec2(tx, y + ns.y), on_portal ? pal::gold : in_team ? ImVec4(1, 1, 1, 0.8f) : pal::text_faint, sub);
     if (hov && item)
         ImGui::SetTooltip("%s  -  %s\n%s", f.name.c_str(), f.group.c_str(),
-                          on_portal ? "Click to take it off the portal." : "Click to put it on the portal, next to your Skylander.");
+                          on_portal ? "Click to take it off the portal." : "Click to put it on the portal, next to your Skylander (it replaces the item there).");
     else if (hov)
         ImGui::SetTooltip("%s  -  %s\n%s\n%s", f.name.c_str(), f.element.c_str(),
                           f.saved ? "Saved progress: level, gold and upgrades are kept." : "New figure: starts at level 1.",
@@ -506,7 +506,7 @@ void page_portal() {
     // ---- magic items and Adventure Packs: on / off the portal, next to the Skylander
     ImGui::Dummy(ImVec2(0, S(10)));
     heading("MAGIC ITEMS & ADVENTURE PACKS");
-    small_text("Click to put one on the portal or take it off. Place an Adventure Pack to unlock its level.", pal::text_dim, 13);
+    small_text("One at a time next to your Skylander: click to put one on (it replaces the last) or take it off. Place an Adventure Pack to unlock its level.", pal::text_dim, 13);
     group.clear();
     n_in_row = 0;
     for (auto& it : portal::items()) {

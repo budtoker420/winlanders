@@ -18,7 +18,6 @@
 #include <cstring>
 #include <deque>
 #include <filesystem>
-#include <map>
 #include <mutex>
 #include <fstream>
 #include <random>
@@ -228,8 +227,18 @@ uint64_t g_pending_at = 0;   // timebase when it goes on
 std::mutex g_roster_mu;      // roster, presets and requests: read and changed by the window / menu threads
 constexpr int kNoRequest = -2;
 int g_request = kNoRequest;  // menu: roster index to put on the portal (-1: none), applied by poll()
-std::map<std::string, int> g_item_slots;                  // items on the portal -> their slot
-std::vector<std::pair<std::string, bool>> g_item_requests;  // menu: put on (true) / take off, applied by poll()
+// The portal holds the Skylander and at most one item (magic item or Adventure Pack), as the game expects:
+// only one magic item is active at a time. Another item replaces it, off first and on half a second later.
+std::string g_item;                    // item on the portal ("" none)
+int g_item_slot = -1;                  // portal slot it occupies
+bool g_item_requested = false;         // menu: g_item_request is waiting for poll()
+std::string g_item_request;            // item the menu wants on the portal ("" none)
+std::string g_item_pending;            // next item, placed once the previous one's removal has been seen
+uint64_t g_item_pending_at = 0;        // timebase when it goes on
+// The item on the portal or about to be (g_roster_mu held): what the menu shows.
+const std::string& item_shown() {
+    return g_item_requested ? g_item_request : !g_item_pending.empty() ? g_item_pending : g_item;
+}
 std::string g_config_path = "portal.txt", g_presets_path = "portal_presets.txt";
 struct PresetEntry {
     std::string name;
@@ -465,10 +474,7 @@ std::vector<Item> items() {
     std::vector<Item> out;
     for (auto& it : kItems) {
         if (it.generation > g_generation) continue;
-        bool on = g_item_slots.count(it.name) != 0;
-        for (auto& [n, want] : g_item_requests)  // a change not yet applied shows already
-            if (n == it.name) on = want;
-        out.push_back({it.name, it.group, on});
+        out.push_back({it.name, it.group, item_shown() == it.name});  // a change not yet applied shows already
     }
     return out;
 }
@@ -477,8 +483,9 @@ void set_item(const std::string& name, bool on) {
     std::lock_guard<std::mutex> lk(g_roster_mu);
     const ItemInfo* it = find_item(name);
     if (!it) return;
-    std::erase_if(g_item_requests, [&](const auto& r) { return r.first == it->name; });
-    g_item_requests.push_back({it->name, on});
+    if (!on && item_shown() != it->name) return;  // not on the portal: nothing to take off
+    g_item_request = on ? it->name : std::string();  // on: replaces the item there
+    g_item_requested = true;
     log("portal", "%s %s the portal", it->name, on ? "onto" : "off");
 }
 
@@ -622,15 +629,13 @@ void init(const std::string& config_path, const std::string& presets_path, const
         g_roster_index = 0;
         g_current_slot = place_slot(g_roster[0]);
     }
-    // WL_ITEMS="Dragon's Peak,Winged Boots": items on the portal from the start (testing without a person).
-    if (const char* e = std::getenv("WL_ITEMS")) {
-        std::string list = e;
-        for (size_t a = 0; a < list.size();) {
-            size_t c = list.find(',', a);
-            std::string n = list.substr(a, c == std::string::npos ? std::string::npos : c - a);
-            if (const ItemInfo* it = find_item(n)) g_item_requests.push_back({it->name, true});
-            else log("portal", "WL_ITEMS: unknown item \"%s\"", n.c_str());
-            a = c == std::string::npos ? list.size() : c + 1;
+    // WL_ITEM="Winged Boots": an item on the portal from the start (testing without a person).
+    if (const char* e = std::getenv("WL_ITEM")) {
+        if (const ItemInfo* it = find_item(e)) {
+            g_item_request = it->name;
+            g_item_requested = true;
+        } else {
+            log("portal", "WL_ITEM: unknown item \"%s\"", e);
         }
     }
 }
@@ -708,16 +713,25 @@ uint32_t poll(uint8_t out[32]) {
         switch_to(g_request);
         g_request = kNoRequest;
     }
-    for (auto& [name, on] : g_item_requests) {  // the menu put an item on / took one off
-        auto it = g_item_slots.find(name);
-        if (on && it == g_item_slots.end()) {
-            if (int slot = place_slot(name); slot >= 0) g_item_slots[name] = slot;
-        } else if (!on && it != g_item_slots.end()) {
-            remove_slot(it->second);  // saves the item's file
-            g_item_slots.erase(it);
+    if (g_item_requested) {  // the menu put an item on, swapped it or took it off
+        g_item_requested = false;
+        bool removed = false;
+        if (g_item_slot >= 0 && g_item_request != g_item) {
+            remove_slot(g_item_slot);  // saves the item's file
+            g_item_slot = -1;
+            g_item.clear();
+            removed = true;
         }
+        g_item_pending = g_item_slot >= 0 ? std::string() : g_item_request;  // already on: nothing to place
+        g_item_pending_at = timebase() + (removed ? kTbHz / 2 : 0);   // a swap: the game sees the removal first
     }
-    g_item_requests.clear();
+    if (!g_item_pending.empty() && timebase() >= g_item_pending_at) {
+        if (int slot = place_slot(g_item_pending); slot >= 0) {
+            g_item_slot = slot;
+            g_item = g_item_pending;
+        }
+        g_item_pending.clear();
+    }
     if (!g_pending_name.empty() && timebase() >= g_pending_at) {  // a switch: the next one goes on now
         g_current_slot = place_slot(g_pending_name);
         g_pending_name.clear();

@@ -6,7 +6,7 @@
 
 #define WL_VERSION_MAJOR 0
 #define WL_VERSION_MINOR 8
-#define WL_VERSION_PATCH 0
+#define WL_VERSION_PATCH 1
 
 #define WL_STR2(x) #x
 #define WL_STR(x) WL_STR2(x)

@@ -69,7 +69,8 @@ Every binding is listed and can be changed in `winlanders.ini` (`[Input]`, `[Con
 ### Magic items and Adventure Packs
 
 F2 > Portal also has the magic items and Adventure Packs. Click one to put it on the portal next to your
-Skylander, and click again to take it off. Placing an Adventure Pack unlocks its level, as the real toy does.
+Skylander, and click again to take it off. The portal holds one item at a time, as the game expects (only one
+magic item is active at once): putting another on takes the last one off. Placing an Adventure Pack unlocks its level, as the real toy does.
 Spyro's Adventure has 8 magic items and 5 Adventure Packs (Dragon's Peak, Empire of Ice, Pirate Seas,
 Darklight Crypt, Volcanic Vault); Giants adds the Platinum Hidden Treasure, the Dragonfire Cannons and the
 Scorpion Striker Catapult.
